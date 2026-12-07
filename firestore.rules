@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 내 전용: 내 구글 계정(이메일 인증됨)으로 로그인했을 때만 읽을 수 있다.
+    // 브라우저에서는 어떤 경우에도 쓰기·삭제가 안 된다(올리는 일은 내 PC의 동기화 프로그램이 관리자 권한으로만 한다).
+    function owner() {
+      return request.auth != null
+        && request.auth.token.email == 'YOUR_EMAIL@example.com'
+        && request.auth.token.email_verified == true;
+    }
+    match /sessions/{sid} {
+      allow read: if owner();
+      allow write: if false;
+      match /{rest=**} {
+        allow read: if owner();
+        allow write: if false;
+      }
+    }
+    match /meta/{doc} {
+      allow read: if owner();
+      allow write: if false;
+    }
+    match /{other=**} {
+      allow read, write: if false;
+    }
+  }
+}
