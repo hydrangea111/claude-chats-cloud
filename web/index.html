@@ -125,10 +125,21 @@ code.i{background:var(--code);padding:1px 6px;border-radius:5px;font:12.5px Cons
 #newbtn{width:auto!important;border-radius:20px!important;padding:0 14px;background:var(--accent)!important;color:#fff;border-color:var(--accent)!important;font-size:13px}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2a2c31;color:#fff;border-radius:20px;padding:9px 18px;font-size:13px;z-index:80;box-shadow:var(--shadow);max-width:90vw}
 #scrim{position:fixed;inset:0;background:rgba(15,17,21,.45);z-index:25}
+aside{transition:width .16s ease}
+body.collapsed aside{width:0;border-right:0;overflow:hidden}
+aside>*{min-width:260px}
+#sbOpen{position:fixed;left:10px;top:14px;z-index:7;display:none;background:var(--panel);border:1px solid var(--line)}
+body.collapsed #sbOpen{display:grid}
+body.collapsed header{padding-left:56px}
 /* 휴대폰 */
 @media (max-width:820px){
   aside{position:fixed;left:0;top:0;bottom:0;width:min(340px,88vw);z-index:30;transform:translateX(-102%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.3)}
   body.open aside{transform:none}
+  body.collapsed aside{width:min(340px,88vw);border-right:1px solid var(--line)}
+  body.collapsed header{padding-left:14px}
+  #sbOpen,body.collapsed #sbOpen{display:none}
+  #sbClose{display:none}
+  aside>*{min-width:0}
   .top .menu{display:grid}
   header{padding:12px 14px 0;padding-top:calc(12px + env(safe-area-inset-top))}
   .top h1{font-size:16px;min-width:0;flex:1 1 calc(100% - 50px)}
@@ -156,12 +167,13 @@ code.i{background:var(--code);padding:1px 6px;border-radius:5px;font:12.5px Cons
 </div>
 
 <aside id="side" class="hide">
-  <div class="brand"><span class="logo2"><svg width="16" height="16" viewBox="0 0 64 64"><path d="M12 14h40a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H34L20 56V46h-8a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z" fill="#fff"/></svg></span><span>대화 보관함</span><span class="sp"></span><button class="sbtn" id="theme" title="밝게/어둡게">◐</button></div>
+  <div class="brand"><span class="logo2"><svg width="16" height="16" viewBox="0 0 64 64"><path d="M12 14h40a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H34L20 56V46h-8a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z" fill="#fff"/></svg></span><span>대화 보관함</span><span class="sp"></span><button class="sbtn" id="theme" title="밝게/어둡게">◐</button><button class="sbtn" id="sbClose" title="목록 접기" aria-label="목록 접기"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/><path d="M4 5v14"/></svg></button></div>
   <div class="search"><input id="q" placeholder="제목 · 내용 검색" autocomplete="off" enterkeyhint="search"></div>
   <div class="sbnote" id="qs"></div>
   <div id="sessions"></div>
   <div class="foot" id="foot"><span class="dot"></span><span id="fs">연결 중…</span><a id="out">로그아웃</a></div>
 </aside>
+<button class="sbtn" id="sbOpen" title="목록 펼치기" aria-label="목록 펼치기"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/><path d="M20 5v14"/></svg></button>
 <div id="scrim" class="hide"></div>
 
 <main id="main" class="hide">
@@ -274,6 +286,18 @@ function closeDrawer(){document.body.classList.remove('open');$('#scrim').classL
 $('#sessions').onclick=e=>{const b=e.target.closest('.card');if(b){openSession(b.dataset.id);closeDrawer()}};
 $('#menu').onclick=()=>{document.body.classList.add('open');$('#scrim').classList.remove('hide')};
 $('#scrim').onclick=closeDrawer;
+
+
+/* 목록 접기/펼치기 (컴퓨터), 왼쪽으로 쓸어서 닫기 (휴대폰) */
+function setCol(v){document.body.classList.toggle('collapsed',v);localStorage.setItem('cc.col',v?'1':'')}
+if(localStorage.getItem('cc.col'))document.body.classList.add('collapsed');
+$('#sbClose').onclick=()=>setCol(true);$('#sbOpen').onclick=()=>setCol(false);
+(()=>{let x0=null,y0=0;const a=$('#side');
+ a.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ a.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(dx<-60&&Math.abs(dy)<Math.abs(dx)*.6)closeDrawer()},{passive:true});
+ let sx=null;document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX<24?e.touches[0].clientX:null;},{passive:true});
+ document.addEventListener('touchend',e=>{if(sx===null)return;if(e.changedTouches[0].clientX-sx>70){document.body.classList.add('open');$('#scrim').classList.remove('hide')}sx=null},{passive:true});
+})();
 
 /* 대화 열기 */
 function allMsgs(){const a=[];for(const c of chunks)for(const m of c.msgs||[])a.push(m);return a}
